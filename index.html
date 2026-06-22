@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Census Form Hero</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* slate-100 */
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+
+        .font-mono-official {
+            font-family: 'Courier Prime', monospace;
+        }
+
+        /* Form Container Styling */
+        .official-form {
+            background-color: #ffffff;
+            border: 2px solid #cbd5e1;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Profile Card Animation */
+        @keyframes slideDownProfile {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .profile-enter {
+            animation: slideDownProfile 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Input Row Transitions */
+        .form-row {
+            transition: all 0.4s ease;
+            opacity: 0.4;
+            transform: scale(0.98);
+            pointer-events: none;
+        }
+        
+        .form-row.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+            background-color: #f0fdf4; /* emerald-50 */
+            border-left: 4px solid #10b981; /* emerald-500 */
+        }
+        
+        .form-row.completed {
+            opacity: 0.8;
+            transform: scale(1);
+            background-color: #ffffff;
+            border-left: 4px solid #cbd5e1;
+        }
+
+        /* Error Shake */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            background-color: #fef2f2 !important; /* red-50 */
+            border-left-color: #ef4444 !important; /* red-500 */
+        }
+
+        /* Checkmark Spin Animation */
+        @keyframes spinCheck {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-check {
+            animation: spinCheck 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Official Seal */
+        .seal {
+            border: 2px solid #0f172a;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+        
+        /* Auto-scroll container smooth behavior */
+        #form-container {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex flex-col text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white p-3 sm:p-4 shrink-0 shadow-md z-20 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="seal w-8 h-8 sm:w-10 sm:h-10 border-white text-white">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10.496 2.132a1 1 0 00-.992 0l-7 4A1 1 0 003 8v7a1 1 0 100 2h14a1 1 0 100-2V8a1 1 0 00.504-1.868l-7-4zM6 9a1 1 0 00-1 1v3a1 1 0 102 0v-3a1 1 0 00-1-1zm3 1a1 1 0 012 0v3a1 1 0 11-2 0v-3zm5-1a1 1 0 00-1 1v3a1 1 0 102 0v-3a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm sm:text-base tracking-wide uppercase">Department of Demographics</h1>
+                <p class="text-[10px] sm:text-xs text-slate-400 font-mono-official">FORM 1040-EZ SIMULATION</p>
+            </div>
+        </div>
+        <div class="text-right">
+            <span class="text-xs text-slate-400 uppercase tracking-widest font-bold block mb-1">Status</span>
+            <div class="w-20 h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300 w-0"></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-2xl mx-auto flex flex-col p-2 sm:p-4 gap-4 relative overflow-hidden">
+        
+        <!-- Profile Card Area (Top) -->
+        <section id="profile-section" class="shrink-0 z-10 profile-enter">
+            <div class="bg-indigo-600 rounded-2xl p-4 sm:p-6 shadow-lg text-white relative overflow-hidden">
+                <!-- Decorative background elements -->
+                <div class="absolute -right-10 -top-10 w-40 h-40 bg-indigo-500 rounded-full opacity-50 blur-2xl"></div>
+                <div class="absolute -left-10 -bottom-10 w-32 h-32 bg-indigo-700 rounded-full opacity-50 blur-xl"></div>
+                
+                <p class="text-xs font-bold text-indigo-200 uppercase tracking-widest mb-2 relative z-10">Subject Profile Profile</p>
+                <div id="profile-content" class="text-lg sm:text-xl font-medium leading-relaxed relative z-10 drop-shadow-sm">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Official Form Area (Bottom / Scrollable) -->
+        <section class="flex-1 min-h-0 official-form rounded-xl flex flex-col overflow-hidden">
+            <div class="bg-slate-100 border-b border-slate-200 p-3 shrink-0 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Questionnaire</span>
+                <span class="text-xs font-mono-official text-slate-400" id="form-counter">0 / 0</span>
+            </div>
+            
+            <div id="form-container" class="flex-1 overflow-y-auto p-4 space-y-3 pb-32">
+                <!-- Form rows injected by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Completion Modal -->
+    <div id="modal-complete" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-transform duration-300" id="modal-content">
+            <div class="seal w-20 h-20 border-emerald-500 text-emerald-500 mx-auto mb-6">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2 uppercase tracking-wide">Submission Accepted</h2>
+            <p class="text-slate-500 mb-8 text-sm">You have successfully extracted and verified all demographic data points.</p>
+            <button onclick="location.reload()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3.5 px-6 rounded-xl transition-colors shadow-lg active:scale-95 uppercase tracking-wider text-sm">
+                Process New Subject
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME DATA ---
+        // Based on the reading passages in Unit 3 (David and Raul)
+        const subjectsData = [
+            {
+                name: "David",
+                profileText: "My name is David. I am single. I live with my sister and her husband. I have two nieces and one nephew.",
+                questions: [
+                    { q: "What's your name?", key: "name", accepted: ["david"] },
+                    { q: "Are you married or single?", key: "status", accepted: ["single"] },
+                    { q: "Who do you live with?", key: "cohabitants", accepted: ["sister and her husband", "my sister and her husband", "sister and husband"] },
+                    { q: "How many nieces do you have?", key: "nieces", accepted: ["two", "2"] },
+                    { q: "How many nephews do you have?", key: "nephews", accepted: ["one", "1"] }
+                ]
+            },
+            {
+                name: "Raul",
+                profileText: "My name is Raul. I'm married. My wife's name is Jane. She's six years old. We're having a party. Jane's sister, Lisa, is here. Lisa isn't married. She doesn't have any children.",
+                questions: [
+                    { q: "What's your name?", key: "name", accepted: ["raul"] },
+                    { q: "Are you married or single?", key: "status", accepted: ["married"] },
+                    { q: "What is your wife's name?", key: "wife_name", accepted: ["jane"] },
+                    { q: "Is Lisa married?", key: "lisa_status", accepted: ["no", "she isn't", "no, she isn't"] },
+                    { q: "How many children does Lisa have?", key: "lisa_children", accepted: ["none", "zero", "0"] }
+                ]
+            }
+        ];
+
+        // --- STATE ---
+        let currentSubjectIndex = 0; // Pick random subject on load
+        let currentQuestionIndex = 0;
+        let isAnimating = false;
+
+        // --- DOM ELEMENTS ---
+        const profileContent = document.getElementById('profile-content');
+        const formContainer = document.getElementById('form-container');
+        const progressBar = document.getElementById('progress-bar');
+        const formCounter = document.getElementById('form-counter');
+        const modalComplete = document.getElementById('modal-complete');
+        const modalContent = document.getElementById('modal-content');
+
+        // --- AUDIO SYSTEM ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        // Simulates a satisfying clipboard/stamper sound
+        function playSuccessSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            // Hard snap
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.5, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.15);
+
+            // High chime
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1200, audioCtx.currentTime);
+            osc2.frequency.exponentialRampToValueAtTime(2000, audioCtx.currentTime + 0.1);
+            
+            gain2.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain2.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.02);
+            gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start(audioCtx.currentTime);
+            osc2.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playErrorSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        // --- CORE LOGIC ---
+
+        function initGame() {
+            // Pick a random subject
+            currentSubjectIndex = Math.floor(Math.random() * subjectsData.length);
+            const subject = subjectsData[currentSubjectIndex];
+            
+            // Set profile text
+            profileContent.innerText = subject.profileText;
+            
+            // Generate form rows
+            formContainer.innerHTML = '';
+            subject.questions.forEach((q, index) => {
+                const row = document.createElement('div');
+                row.className = `form-row border border-slate-200 rounded-lg p-3 sm:p-4 bg-slate-50 flex flex-col gap-2 relative`;
+                row.id = `row-${index}`;
+                
+                row.innerHTML = `
+                    <label for="input-${index}" class="text-sm font-semibold text-slate-700">${q.q}</label>
+                    <div class="relative w-full flex items-center">
+                        <input type="text" id="input-${index}" class="w-full bg-white border-2 border-slate-300 rounded-md px-3 py-2 text-base font-mono-official text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all shadow-inner" placeholder="Type here..." autocomplete="off" disabled>
+                        
+                        <!-- Checkmark Icon (Hidden initially) -->
+                        <div id="check-${index}" class="absolute right-3 text-emerald-500 opacity-0 pointer-events-none">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                    </div>
+                    <!-- Hint Text (Hidden initially) -->
+                    <p id="hint-${index}" class="text-xs text-red-500 font-medium hidden mt-1">Check spelling or review the profile above.</p>
+                `;
+                
+                formContainer.appendChild(row);
+
+                // Add event listener to the input
+                const inputEl = document.getElementById(`input-${index}`);
+                inputEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') validateAnswer(index);
+                });
+                
+                // Clear error state on typing
+                inputEl.addEventListener('input', () => {
+                    row.classList.remove('shake-error');
+                    document.getElementById(`hint-${index}`).classList.add('hidden');
+                });
+            });
+
+            // Start the form loop
+            activateRow(0);
+        }
+
+        function activateRow(index) {
+            const subject = subjectsData[currentSubjectIndex];
+            
+            // Update HUD
+            formCounter.innerText = `${index + 1} / ${subject.questions.length}`;
+            progressBar.style.width = `${(index / subject.questions.length) * 100}%`;
+
+            const currentRow = document.getElementById(`row-${index}`);
+            const currentInput = document.getElementById(`input-${index}`);
+            
+            currentRow.classList.remove('opacity-40', 'scale-98', 'pointer-events-none');
+            currentRow.classList.add('active');
+            
+            currentInput.disabled = false;
+            
+            // Slight delay before focusing so scroll animation happens first
+            setTimeout(() => {
+                // Scroll container to ensure row is visible, placing it near the center
+                const containerRect = formContainer.getBoundingClientRect();
+                const rowRect = currentRow.getBoundingClientRect();
+                const scrollPos = currentRow.offsetTop - (containerRect.height / 2) + (rowRect.height / 2);
+                
+                formContainer.scrollTo({
+                    top: Math.max(0, scrollPos),
+                    behavior: 'smooth'
+                });
+
+                currentInput.focus();
+            }, 100);
+        }
+
+        function validateAnswer(index) {
+            if (isAnimating) return;
+            
+            const subject = subjectsData[currentSubjectIndex];
+            const qData = subject.questions[index];
+            const currentRow = document.getElementById(`row-${index}`);
+            const currentInput = document.getElementById(`input-${index}`);
+            
+            // Normalize input
+            const userInput = currentInput.value.toLowerCase().trim().replace(/[.,!?]/g, '');
+
+            if (qData.accepted.includes(userInput)) {
+                // CORRECT
+                handleSuccess(index);
+            } else {
+                // INCORRECT
+                handleError(index);
+            }
+        }
+
+        function handleSuccess(index) {
+            isAnimating = true;
+            initAudio(); // Required for iOS
+            playSuccessSound();
+
+            const currentRow = document.getElementById(`row-${index}`);
+            const currentInput = document.getElementById(`input-${index}`);
+            const checkIcon = document.getElementById(`check-${index}`);
+            const hintText = document.getElementById(`hint-${index}`);
+
+            // Lock Input
+            currentInput.disabled = true;
+            currentInput.classList.replace('border-slate-300', 'border-emerald-500');
+            currentInput.classList.replace('bg-white', 'bg-emerald-50');
+            
+            // Hide hint if it was showing
+            hintText.classList.add('hidden');
+
+            // Animate Checkmark
+            checkIcon.classList.add('animate-check');
+
+            // Style Row
+            currentRow.classList.remove('active');
+            currentRow.classList.add('completed');
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                isAnimating = false;
+                
+                const subject = subjectsData[currentSubjectIndex];
+                if (currentQuestionIndex < subject.questions.length) {
+                    activateRow(currentQuestionIndex);
+                } else {
+                    showEndScreen();
+                }
+            }, 600); // Wait for check animation
+        }
+
+        function handleError(index) {
+            initAudio();
+            playErrorSound();
+            
+            const currentRow = document.getElementById(`row-${index}`);
+            const hintText = document.getElementById(`hint-${index}`);
+            
+            currentRow.classList.add('shake-error');
+            hintText.classList.remove('hidden');
+            
+            setTimeout(() => {
+                currentRow.classList.remove('shake-error');
+            }, 400);
+        }
+
+        function showEndScreen() {
+            progressBar.style.width = `100%`;
+            formCounter.innerText = "COMPLETE";
+            
+            // Extra success chime
+            setTimeout(() => {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+                osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // C6
+                
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.7);
+            }, 300);
+
+            modalComplete.classList.remove('hidden');
+            modalComplete.classList.add('flex');
+            
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 50);
+        }
+
+        // Boot
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
